@@ -161,7 +161,7 @@
 
   <section class="card" id="previewCard">
     <div class="preview-title"><h2>圖片預覽</h2><span class="pill">720 × 1034 PNG</span></div>
-    <canvas id="canvas" width="720" height="1034"></canvas>
+    <canvas id="canvas" width="793" height="1123"></canvas>
     <button class="secondary" id="share" disabled>分享圖片</button>
     <div id="status" role="status" aria-live="polite">請填妥資料後，按「產生圖片預覽」。</div>
     <p class="note">iPhone 點「分享圖片」後，可在分享選單選擇「儲存影像」存入照片，或分享到 LINE。</p>
@@ -633,35 +633,28 @@
     choices.style.display = 'none';
 
     if (!raw) {
-      hint.textContent = '輸入一個或兩個商品代號，以空格分隔；也可直接輸入中文商品名稱。';
+      hint.textContent = '輸入多個商品代號或中文商品名稱，請以空格分隔。';
       return;
     }
 
-    // 允許半形空格、全形空格、Tab 分隔；最多兩個項目
+    // 允許半形空格、全形空格、Tab 分隔；可輸入多個商品
     const items = raw.split(/\s+/).filter(Boolean);
     const looksLikeCodes = items.every(item => /^[A-Z0-9]+$/i.test(item));
 
     // 只要輸入內容含中文或其他非代號字元，就視為手動商品名稱。
     // 因此「商品中文名一 商品中文名二」也能正確分成兩行。
     if (!looksLikeCodes) {
-      if (items.length > 2) {
-        hint.textContent = '目前最多輸入兩個商品名稱，請用空格分隔。';
-        return;
-      }
       selectedProductName = items.join(' ');
       resolvedProductNames = items;
-      hint.textContent = items.length === 2
-        ? '使用手動輸入的兩個商品名稱，將分成兩行顯示。'
-        : '使用手動輸入的商品名稱。';
+      hint.textContent = items.length >= 3
+        ? `已輸入 ${items.length} 個商品，將依商品數量自動排列。`
+        : items.length === 2
+          ? '使用手動輸入的兩個商品名稱，將分成兩行顯示。'
+          : '使用手動輸入的商品名稱。';
       return;
     }
 
     const codes = items.map(item => item.toUpperCase());
-    if (codes.length > 2) {
-      hint.textContent = '目前最多查詢兩個商品代號，請用空格分隔。';
-      return;
-    }
-
     const activeMap = PRODUCT_MAP_ACTIVE || PRODUCT_MAP;
     const entries = codes.map(code => ({ code, names: activeMap[code] }));
     const unknown = entries.filter(item => !item.names);
@@ -679,7 +672,7 @@
 
     if (!ambiguous.length) {
       selectedProductName = resolvedProductNames.join(' ');
-      hint.textContent = `查詢結果：${resolvedProductNames.join('、')}`;
+      hint.textContent = `查詢結果（${resolvedProductNames.length} 個商品）：${resolvedProductNames.join('、')}`;
       return;
     }
 
@@ -807,14 +800,139 @@
     return size;
   }
 
-  function draw(text, x, y, maxSize, minSize, maxWidth, color, align='center', weight='700') {
+  function draw(text, x, y, maxSize, minSize, maxWidth, color, align='center', weight='700', shadow=false) {
     if (!text) return;
     const size = fontFor(text, maxSize, minSize, maxWidth, weight);
     ctx.font = `${weight} ${size}px -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
+    if (shadow) {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetX = 1;
+      ctx.shadowOffsetY = 2;
+    }
     ctx.fillText(text, x, y, maxWidth);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  }
+
+  // 商品字體依每個商品可用寬度自動放大；先嘗試單行，必要時才換行。
+  function drawProduct(text, x, y, maxWidth, maxSize = 82, minSize = 30) {
+    if (!text) return;
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
+    const chars = Array.from(String(text).trim());
+    let chosenSize = minSize;
+    let chosenLines = [String(text).trim()];
+
+    // 從最大字體往下尋找，優先讓商品名稱維持單行；
+    // 若單行放不下，才以相同字級自動分成最多兩行。
+    for (let size = maxSize; size >= minSize; size--) {
+      ctx.font = `900 ${size}px ${fontFamily}`;
+      const oneLineWidth = ctx.measureText(String(text).trim()).width;
+      if (oneLineWidth <= maxWidth) {
+        chosenSize = size;
+        chosenLines = [String(text).trim()];
+        break;
+      }
+
+      const lines = [];
+      let line = '';
+      chars.forEach(char => {
+        const candidate = line + char;
+        if (line && ctx.measureText(candidate).width > maxWidth) {
+          lines.push(line);
+          line = char;
+        } else {
+          line = candidate;
+        }
+      });
+      if (line) lines.push(line);
+
+      if (lines.length <= 2 && lines.every(part => ctx.measureText(part).width <= maxWidth)) {
+        chosenSize = size;
+        chosenLines = lines;
+        break;
+      }
+    }
+
+    const lineHeight = Math.round(chosenSize * 1.12);
+    ctx.font = `900 ${chosenSize}px ${fontFamily}`;
+    ctx.fillStyle = '#bd0000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = 1;
+    ctx.shadowOffsetY = 2;
+    const firstY = y - ((chosenLines.length - 1) * lineHeight) / 2;
+    chosenLines.forEach((part, index) => {
+      ctx.fillText(part, x, firstY + index * lineHeight, maxWidth);
+    });
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  }
+
+  // 3、4 個商品時，每個商品各自縮放至欄位內，絕不拆成兩行。
+  function drawProductOneLine(text, x, y, maxWidth, maxSize = 82, minSize = 26) {
+    if (!text) return;
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
+    const value = String(text).trim();
+    let size = maxSize;
+    while (size > minSize) {
+      ctx.font = `900 ${size}px ${fontFamily}`;
+      if (ctx.measureText(value).width <= maxWidth) break;
+      size--;
+    }
+    ctx.font = `900 ${size}px ${fontFamily}`;
+    ctx.fillStyle = '#bd0000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = 1;
+    ctx.shadowOffsetY = 2;
+    // 不使用 fillText 的 maxWidth 壓縮參數，確保字體大小與量測一致。
+    ctx.fillText(value, x, y);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  }
+
+  // 多商品共用同一字級：依所有商品中最寬的名稱決定字體大小。
+  function drawProductsSameSize(products, positions, maxWidth, maxSize = 82, minSize = 26) {
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
+    let sharedSize = maxSize;
+    while (sharedSize > minSize) {
+      ctx.font = `900 ${sharedSize}px ${fontFamily}`;
+      const widest = Math.max(...products.map(product => ctx.measureText(String(product).trim()).width));
+      if (widest <= maxWidth) break;
+      sharedSize--;
+    }
+
+    products.forEach((product, index) => {
+      const pos = positions[index];
+      if (!pos) return;
+      ctx.font = `900 ${sharedSize}px ${fontFamily}`;
+      ctx.fillStyle = '#bd0000';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetX = 1;
+      ctx.shadowOffsetY = 2;
+      ctx.fillText(String(product).trim(), pos.x, pos.y);
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    });
   }
 
   function render() {
@@ -845,18 +963,41 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
 
-    // 座標以原始 720x1034 空白模板為基準，依範例圖配置
-    draw(values.unit, 108, 379, 35, 22, 500, '#333333', 'left', '700'); //單位
-    draw(values.name, 360, 450, 98, 34, 450, '#292929', 'center', '800'); //名字
-    draw(values.job, 520, 523, 28, 24, 210, '#333333', 'center', '700'); //職稱
+    // 座標依 793x1123 新底圖與「投影片2」範例配置
+    draw(values.unit, 74, 397, 42, 26, 470, '#06451f', 'left', '800'); //單位
+    draw(values.name, 394, 491, 124, 46, 550, '#003b13', 'center', '900'); //姓名（下移並放大）
+    draw(values.job, 668, 568, 42, 28, 230, '#06451f', 'right', '800'); //職稱（放大）
     const productLines = selectedProductName ? resolvedProductNames : [values.product];
-    if (productLines.length === 2) {
-      draw(productLines[0], 360, 610, 72, 28, 590, '#005b40', 'center', '800'); //商品第一行
-      draw(productLines[1], 360, 692, 72, 28, 590, '#005b40', 'center', '800'); //商品第二行
+
+    if (productLines.length === 1) {
+      drawProduct(productLines[0], 408, 681, 590, 82, 30);
+      draw(values.fyp, 408, 827, 132, 46, 420, '#c90000', 'center', '900', true);
+    } else if (productLines.length === 2) {
+      drawProduct(productLines[0], 408, 674, 540, 74, 30);
+      drawProduct(productLines[1], 408, 755, 540, 74, 30);
+      draw(values.fyp, 408, 855, 124, 42, 420, '#c90000', 'center', '900', true);
     } else {
-      draw(values.product, 360, 653, 100, 28, 590, '#005b40', 'center', '800'); //商品
+      const threeProductPositions = [
+        { x: 315, y: 670 },
+        { x: 570, y: 670 },
+        { x: 442, y: 755 }
+      ];
+      const fourProductPositions = [
+        { x: 315, y: 670 },
+        { x: 570, y: 670 },
+        { x: 315, y: 755 },
+        { x: 570, y: 755 }
+      ];
+      const positions = productLines.length === 3 ? threeProductPositions : fourProductPositions;
+      // 3、4 個商品時全部共用同一字級；以最長商品決定大小，
+      // 因此三個字、四個字的商品不會出現字體大小不一致。
+      const layoutPositions = productLines.map((product, index) => positions[index] || {
+        x: index % 2 === 0 ? 315 : 570,
+        y: 670 + Math.floor(index / 2) * 85
+      });
+      drawProductsSameSize(productLines, layoutPositions, 230, 82, 26);
+      draw(values.fyp, 408, 855, 124, 42, 420, '#c90000', 'center', '900', true);
     }
-    draw(values.fyp, 360, 817, 92, 42, 390, '#c90000', 'center', '800'); //FYP
 
     generated = true;
     $('share').disabled = false;
@@ -875,7 +1016,7 @@
     lastAutoFilledJob = '';
     $('productChoices').innerHTML = '';
     $('productChoices').style.display = 'none';
-    $('productLookup').textContent = '輸入一個或兩個商品代號，以空格分隔；也可直接輸入中文商品名稱。';
+    $('productLookup').textContent = '輸入多個商品代號或中文商品名稱，請以空格分隔。';
     generated = false;
     $('share').disabled = true;
     if (ready) ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
