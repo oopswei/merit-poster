@@ -145,13 +145,13 @@
   </div>
   <header id="makerHeader">
     <h1>桃竹區部賀報製作</h1>
-    <p class="intro">填寫單位、姓名、商品與 FYP 四項必填資料即可產圖；職稱為選填，沒有可留白。可預覽圖片，並透過 iPhone 分享或儲存圖片。</p>
+    <p class="intro">填寫單位、姓名、商品與 FYP 即可生成賀報，職稱為選填。可預覽圖片，並分享或儲存圖片。</p>
   </header>
   <section class="card" id="makerForm">
     <div class="grid">
       <div class="field"><label for="unit">單位</label><input id="unit" autocomplete="organization" placeholder="新屋森林"></div>
       <div class="field"><label for="name">姓名（建議最多輸入兩個）</label><input id="name" autocomplete="name" placeholder="森林之王"></div>
-      <div class="field"><label for="job">職稱（選填，建議最多輸入兩個）</label><input id="job" placeholder="行銷總監"></div>
+      <div class="field"><label for="job">職稱（建議最多輸入兩個）</label><input id="job" placeholder="行銷總監"></div>
       <div class="field"><label for="product">商品代號（建議最多輸入四個）</label><input id="product" autocomplete="off" autocapitalize="characters" placeholder="輸入商品代號或名稱"><div id="productLookup" class="note" style="margin:-7px 1px 13px">輸入1～2個商品代號，以空格分隔；也可直接輸入中文商品名稱。</div><div id="productChoices" style="display:none;margin:-4px 0 13px"></div></div>
       <div class="field full"><label for="fyp">FYP</label><input id="fyp" type="number" inputmode="decimal" step="any" min="0" placeholder="100"></div>
     </div>
@@ -164,7 +164,7 @@
     <canvas id="canvas" width="793" height="1123"></canvas>
     <button class="secondary" id="share" disabled>分享圖片</button>
     <div id="status" role="status" aria-live="polite">請填妥資料後，按「產生圖片預覽」。</div>
-    <p class="note">iPhone 點「分享圖片」後，可在分享選單選擇「儲存影像」存入照片，或分享到 LINE。</p>
+    <p class="note">點「分享圖片」後，可在分享選單選擇「儲存影像」存入相簿，或分享到 LINE。</p>
   </section>
   <div id="makerFooter">
     <nav id="viewTabs" aria-label="管理員入口" style="display:flex;justify-content:center;gap:8px;margin-top:16px">
