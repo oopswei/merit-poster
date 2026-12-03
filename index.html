@@ -672,7 +672,7 @@
 
     if (!ambiguous.length) {
       selectedProductName = resolvedProductNames.join(' ');
-      hint.textContent = `查詢結果（${resolvedProductNames.length} 個商品）：${resolvedProductNames.join('、')}`;
+      hint.textContent = `查詢結果：${resolvedProductNames.join('、')}`;
       return;
     }
 
@@ -935,6 +935,39 @@
     });
   }
 
+  // 3、4 個商品依「每排兩個」排列；同排商品以一個半形空格連接，
+  // 每排整體置中，並讓所有商品列共用同一字級。
+  function drawProductRowsSameSize(rows, centerX, yPositions, maxWidth, maxSize = 82, minSize = 26) {
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
+    const rowTexts = rows.map(row => row.map(item => String(item).trim()).join(' '));
+    let sharedSize = maxSize;
+
+    while (sharedSize > minSize) {
+      ctx.font = `900 ${sharedSize}px ${fontFamily}`;
+      const widest = Math.max(...rowTexts.map(text => ctx.measureText(text).width));
+      if (widest <= maxWidth) break;
+      sharedSize--;
+    }
+
+    ctx.font = `900 ${sharedSize}px ${fontFamily}`;
+    ctx.fillStyle = '#bd0000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = 1;
+    ctx.shadowOffsetY = 2;
+
+    rowTexts.forEach((text, index) => {
+      if (text) ctx.fillText(text, centerX, yPositions[index]);
+    });
+
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  }
+
   function render() {
     if (!ready) { $('status').textContent = '模板載入中，請稍候再試。'; return; }
     const values = {
@@ -976,25 +1009,21 @@
       drawProduct(productLines[0], 408, 674, 540, 74, 30);
       drawProduct(productLines[1], 408, 755, 540, 74, 30);
       draw(values.fyp, 408, 855, 124, 42, 420, '#c90000', 'center', '900', true);
+    } else if (productLines.length === 3 || productLines.length === 4) {
+      // 3 個：第一排兩個、第二排一個；4 個：兩排各兩個。
+      // 每排商品之間只留一個半形空格，整排置中，維持原本水平位置。
+      const rows = [
+        productLines.slice(0, 2),
+        productLines.slice(2, 4)
+      ];
+      drawProductRowsSameSize(rows, 441.5, [670, 755], 485, 82, 26);
+      draw(values.fyp, 408, 855, 124, 42, 420, '#c90000', 'center', '900', true);
     } else {
-      const threeProductPositions = [
-        { x: 315, y: 670 },
-        { x: 570, y: 670 },
-        { x: 442, y: 755 }
-      ];
-      const fourProductPositions = [
-        { x: 315, y: 670 },
-        { x: 570, y: 670 },
-        { x: 315, y: 755 },
-        { x: 570, y: 755 }
-      ];
-      const positions = productLines.length === 3 ? threeProductPositions : fourProductPositions;
-      // 3、4 個商品時全部共用同一字級；以最長商品決定大小，
-      // 因此三個字、四個字的商品不會出現字體大小不一致。
-      const layoutPositions = productLines.map((product, index) => positions[index] || {
+      // 5 個以上維持原本的個別欄位排列方式。
+      const layoutPositions = productLines.map((product, index) => ({
         x: index % 2 === 0 ? 315 : 570,
         y: 670 + Math.floor(index / 2) * 85
-      });
+      }));
       drawProductsSameSize(productLines, layoutPositions, 230, 82, 26);
       draw(values.fyp, 408, 855, 124, 42, 420, '#c90000', 'center', '900', true);
     }
