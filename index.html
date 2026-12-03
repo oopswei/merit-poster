@@ -145,14 +145,14 @@
   </div>
   <header id="makerHeader">
     <h1>桃竹區部賀報製作</h1>
-    <p class="intro">輸入五項資料，自動套用模板。可預覽圖片，並透過 iPhone 分享或儲存圖片。</p>
+    <p class="intro">填寫單位、姓名、商品與 FYP 四項必填資料即可產圖；職稱為選填，沒有可留白。可預覽圖片，並透過 iPhone 分享或儲存圖片。</p>
   </header>
   <section class="card" id="makerForm">
     <div class="grid">
       <div class="field"><label for="unit">單位</label><input id="unit" autocomplete="organization" placeholder="新屋森林"></div>
       <div class="field"><label for="name">姓名（建議最多輸入兩個）</label><input id="name" autocomplete="name" placeholder="森林之王"></div>
-      <div class="field"><label for="job">職稱（建議最多輸入兩個）</label><input id="job" placeholder="推展處總監"></div>
-      <div class="field"><label for="product">商品代號</label><input id="product" autocomplete="off" autocapitalize="characters" placeholder="輸入商品代號或名稱"><div id="productLookup" class="note" style="margin:-7px 1px 13px">輸入1～2個商品代號，以空格分隔；也可直接輸入中文商品名稱。</div><div id="productChoices" style="display:none;margin:-4px 0 13px"></div></div>
+      <div class="field"><label for="job">職稱（選填，建議最多輸入兩個）</label><input id="job" placeholder="沒有職稱可不填"></div>
+      <div class="field"><label for="product">商品代號（建議最多輸入四個）</label><input id="product" autocomplete="off" autocapitalize="characters" placeholder="輸入商品代號或名稱"><div id="productLookup" class="note" style="margin:-7px 1px 13px">輸入1～2個商品代號，以空格分隔；也可直接輸入中文商品名稱。</div><div id="productChoices" style="display:none;margin:-4px 0 13px"></div></div>
       <div class="field full"><label for="fyp">FYP</label><input id="fyp" type="number" inputmode="decimal" step="any" min="0" placeholder="100"></div>
     </div>
     <button class="primary" id="generate">產生圖片預覽</button>
@@ -808,10 +808,10 @@
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     if (shadow) {
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
-      ctx.shadowBlur = 3;
-      ctx.shadowOffsetX = 1;
-      ctx.shadowOffsetY = 2;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 3;
     }
     ctx.fillText(text, x, y, maxWidth);
     ctx.shadowColor = 'transparent';
@@ -864,10 +864,10 @@
     ctx.fillStyle = '#bd0000';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
-    ctx.shadowBlur = 3;
-    ctx.shadowOffsetX = 1;
-    ctx.shadowOffsetY = 2;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 3;
     const firstY = y - ((chosenLines.length - 1) * lineHeight) / 2;
     chosenLines.forEach((part, index) => {
       ctx.fillText(part, x, firstY + index * lineHeight, maxWidth);
@@ -893,10 +893,10 @@
     ctx.fillStyle = '#bd0000';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
-    ctx.shadowBlur = 3;
-    ctx.shadowOffsetX = 1;
-    ctx.shadowOffsetY = 2;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 3;
     // 不使用 fillText 的 maxWidth 壓縮參數，確保字體大小與量測一致。
     ctx.fillText(value, x, y);
     ctx.shadowColor = 'transparent';
@@ -923,10 +923,10 @@
       ctx.fillStyle = '#bd0000';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
-      ctx.shadowBlur = 3;
-      ctx.shadowOffsetX = 1;
-      ctx.shadowOffsetY = 2;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 3;
       ctx.fillText(String(product).trim(), pos.x, pos.y);
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
@@ -953,15 +953,60 @@
     ctx.fillStyle = '#bd0000';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
-    ctx.shadowBlur = 3;
-    ctx.shadowOffsetX = 1;
-    ctx.shadowOffsetY = 2;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 3;
 
     rowTexts.forEach((text, index) => {
       if (text) ctx.fillText(text, centerX, yPositions[index]);
     });
 
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  }
+
+  // 姓名同時受左右寬度與上下安全距離限制，避免壓到單位／職稱。
+  function drawNameWithinSafeArea(text, x, y, maxSize, minSize, maxWidth, color, unitText, jobText) {
+    if (!text) return;
+    const family = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
+
+    // 先量測單位與職稱實際字框，再保留上下安全距離。
+    ctx.font = '800 42px ' + family;
+    const unitMetrics = ctx.measureText(unitText);
+    const unitBottom = 392 + Math.max(22, unitMetrics.actualBoundingBoxDescent || 22);
+    ctx.font = '800 36px ' + family;
+    const jobMetrics = jobText ? ctx.measureText(jobText) : null;
+    // 沒有職稱時，不保留職稱的避讓區，姓名可使用下方空間。
+    const jobTop = jobText
+      ? 578 - Math.max(22, jobMetrics.actualBoundingBoxAscent || 22)
+      : 578;
+    const safeTop = unitBottom + 10;
+    const safeBottom = jobTop - 5;
+
+    let chosenSize = minSize;
+    for (let size = maxSize; size >= minSize; size--) {
+      ctx.font = `900 ${size}px ${family}`;
+      const metrics = ctx.measureText(text);
+      const textTop = y - (metrics.actualBoundingBoxAscent || size * 0.5);
+      const textBottom = y + (metrics.actualBoundingBoxDescent || size * 0.5);
+      if (metrics.width <= maxWidth && textTop >= safeTop && textBottom <= safeBottom) {
+        chosenSize = size;
+        break;
+      }
+    }
+
+    ctx.font = `900 ${chosenSize}px ${family}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 3;
+    ctx.fillText(text, x, y);
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
     ctx.shadowOffsetX = 0;
@@ -989,7 +1034,7 @@
       $('status').textContent = '請確認商品代號；若代號有多個名稱，請先選擇每個代號的中文名稱。';
       return;
     }
-    const missing = Object.entries({unit:'單位',name:'姓名',job:'職稱',product:'商品',fyp:'FYP'})
+    const missing = Object.entries({unit:'單位',name:'姓名',product:'商品',fyp:'FYP'})
       .filter(([key]) => !values[key]).map(([,label]) => label);
     if (missing.length) { $('status').textContent = '請先填寫：' + missing.join('、'); return; }
 
@@ -997,18 +1042,27 @@
     ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
 
     // 座標依 793x1123 新底圖與「投影片2」範例配置
-    draw(values.unit, 64, 397, 44, 44, 470, '#06451f', 'left', '800'); //單位位置左移10px，字體維持44px
-    draw(values.name, 394, 486, 124, 46, 550, '#003b13', 'center', '900'); //姓名上移5px
-    // 職稱固定44px、不使用 maxWidth 壓縮；靠右貼近框線，長職稱保留原字級。
-    ctx.font = '800 38px -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
-    ctx.fillStyle = '#06451f';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(values.job, 735, 578);
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 0;
+    draw(values.unit, 54, 392, 42, 42, 470, '#06451f', 'left', '800', true); //單位字體42px，左移10px、上移5px，並加陰影
+    const nameLength = Array.from(String(values.name).trim()).length;
+    // 單字姓名較小；三字姓名可比單字姓名大，但每次繪圖都會依單位與職稱的實際字框限制高度。
+    const nameMaxSize = nameLength === 1 ? 100 : nameLength === 2 ? 155 : nameLength === 3 ? 150 : 140;
+    drawNameWithinSafeArea(values.name, 394, 486, nameMaxSize, 46, 700, '#003b13', values.unit, values.job);
+    // 職稱固定36px、不使用 maxWidth 壓縮；靠右貼近框線，長職稱保留原字級。
+    if (values.job) {
+      ctx.font = '800 36px -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#06451f';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 3;
+      ctx.fillText(values.job, 735, 578);
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
     const productLines = selectedProductName ? resolvedProductNames : [values.product];
 
     if (productLines.length === 1) {
