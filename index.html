@@ -997,9 +997,18 @@
     ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
 
     // 座標依 793x1123 新底圖與「投影片2」範例配置
-    draw(values.unit, 74, 397, 42, 26, 470, '#06451f', 'left', '800'); //單位
-    draw(values.name, 394, 491, 124, 46, 550, '#003b13', 'center', '900'); //姓名（下移並放大）
-    draw(values.job, 668, 578, 42, 28, 230, '#06451f', 'right', '800'); //職稱（較前版上移10px）
+    draw(values.unit, 64, 397, 44, 44, 470, '#06451f', 'left', '800'); //單位位置左移10px，字體維持44px
+    draw(values.name, 394, 486, 124, 46, 550, '#003b13', 'center', '900'); //姓名上移5px
+    // 職稱固定44px、不使用 maxWidth 壓縮；靠右貼近框線，長職稱保留原字級。
+    ctx.font = '800 38px -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
+    ctx.fillStyle = '#06451f';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(values.job, 735, 578);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
     const productLines = selectedProductName ? resolvedProductNames : [values.product];
 
     if (productLines.length === 1) {
