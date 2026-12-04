@@ -820,46 +820,21 @@
     ctx.shadowOffsetY = 0;
   }
 
-  // 商品字體依每個商品可用寬度自動放大；先嘗試單行，必要時才換行。
-  function drawProduct(text, x, y, maxWidth, maxSize = 82, minSize = 30) {
+  // 商品名稱固定單行；不再自動分段，依可用寬度逐級縮小字體。
+  function drawProduct(text, x, y, maxWidth, maxSize = 82, minSize = 20) {
     if (!text) return;
+    const value = String(text).trim();
     const fontFamily = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif';
-    const chars = Array.from(String(text).trim());
     let chosenSize = minSize;
-    let chosenLines = [String(text).trim()];
 
-    // 從最大字體往下尋找，優先讓商品名稱維持單行；
-    // 若單行放不下，才以相同字級自動分成最多兩行。
     for (let size = maxSize; size >= minSize; size--) {
       ctx.font = `900 ${size}px ${fontFamily}`;
-      const oneLineWidth = ctx.measureText(String(text).trim()).width;
-      if (oneLineWidth <= maxWidth) {
+      if (ctx.measureText(value).width <= maxWidth) {
         chosenSize = size;
-        chosenLines = [String(text).trim()];
-        break;
-      }
-
-      const lines = [];
-      let line = '';
-      chars.forEach(char => {
-        const candidate = line + char;
-        if (line && ctx.measureText(candidate).width > maxWidth) {
-          lines.push(line);
-          line = char;
-        } else {
-          line = candidate;
-        }
-      });
-      if (line) lines.push(line);
-
-      if (lines.length <= 2 && lines.every(part => ctx.measureText(part).width <= maxWidth)) {
-        chosenSize = size;
-        chosenLines = lines;
         break;
       }
     }
 
-    const lineHeight = Math.round(chosenSize * 1.12);
     ctx.font = `900 ${chosenSize}px ${fontFamily}`;
     ctx.fillStyle = '#bd0000';
     ctx.textAlign = 'center';
@@ -868,10 +843,8 @@
     ctx.shadowBlur = 4;
     ctx.shadowOffsetX = 2;
     ctx.shadowOffsetY = 3;
-    const firstY = y - ((chosenLines.length - 1) * lineHeight) / 2;
-    chosenLines.forEach((part, index) => {
-      ctx.fillText(part, x, firstY + index * lineHeight, maxWidth);
-    });
+    // maxWidth 作為最後一道保護，避免長名稱超出商品區域。
+    ctx.fillText(value, x, y, maxWidth);
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
     ctx.shadowOffsetX = 0;
@@ -1066,11 +1039,11 @@
     const productLines = selectedProductName ? resolvedProductNames : [values.product];
 
     if (productLines.length === 1) {
-      drawProduct(productLines[0], 408, 701, 590, 110, 30);
+      drawProduct(productLines[0], 425, 701, 450, 110, 20);
       draw(values.fyp, 408, 827, 132, 46, 420, '#c90000', 'center', '900', true);
     } else if (productLines.length === 2) {
-      drawProduct(productLines[0], 408, 674, 540, 74, 30);
-      drawProduct(productLines[1], 408, 755, 540, 74, 30);
+      drawProduct(productLines[0], 425, 674, 450, 74, 20);
+      drawProduct(productLines[1], 425, 755, 450, 74, 20);
       draw(values.fyp, 408, 855, 124, 42, 420, '#c90000', 'center', '900', true);
     } else if (productLines.length === 3 || productLines.length === 4) {
       // 3 個：第一排兩個、第二排一個；4 個：兩排各兩個。
